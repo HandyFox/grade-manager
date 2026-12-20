@@ -226,3 +226,21 @@ test('copy sheet cells read like the handwritten card', () => {
   assert.equal(C.copyText(s, 98.7, true), 'A');
   assert.equal(C.copyText(s, null), '');
 });
+
+test('class All Subjects averages the subject class averages, like the spreadsheet', () => {
+  const doc = M.createDoc({ students: ['Ann', 'Ben'], subjects: ['Reading', 'Phonics', 'Science'] });
+  const [reading, phonics, science] = doc.subjects; const [ann, ben] = doc.students;
+  // Ann takes all three subjects; Ben has no Science grades.
+  M.setGrade(doc, 0, reading.id, ann.id, 'hw', 0, 90);
+  M.setGrade(doc, 0, phonics.id, ann.id, 'hw', 0, 100);
+  M.setGrade(doc, 0, science.id, ann.id, 'hw', 0, 70);
+  M.setGrade(doc, 0, reading.id, ben.id, 'hw', 0, 80);
+  M.setGrade(doc, 0, phonics.id, ben.id, 'hw', 0, 100);
+  const R = C.computeAll(doc);
+  // subject class averages: Reading 85, Phonics 100, Science 70 -> All Subjects (85+100+70)/3 = 85
+  assert.equal(R.classRc[0][reading.id], 85);
+  assert.equal(R.classPeriodAll[0], 85);
+  // (averaging the students' own All Subjects would give ((90+100+70)/3 + 90)/2 = 88.33 — not what the spreadsheet shows)
+  assert.equal(R.classFinalAll, 85);
+  assert.equal(R.classAllGrades, 85);
+});

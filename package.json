@@ -1,7 +1,7 @@
 {
   "name": "grade-manager",
   "productName": "Grade Manager",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A fast, offline desktop grade book: weekly M–F grade entry, weighted report-card grades, averages, graphs and printable report cards.",
   "main": "src/main/main.js",
   "author": "HandyFox",

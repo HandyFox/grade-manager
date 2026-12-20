@@ -109,6 +109,8 @@ These are the same formulas as the spreadsheet:
 | Final (subject) | Average of that subject's RC grades across marking periods |
 | Final – All Subjects | Average of the subject Finals |
 | All Grades | Average of the marking periods' All Subjects averages |
+| Class average (a subject) | Average of the students' RC grades |
+| Class average (All Subjects) | Average of the subjects' class averages |
 | Letter | Highest scale row whose minimum is ≤ the percentage |
 
 There is one small, deliberate difference. In the spreadsheet, a category whose average was exactly 0 (for example, a single missed assignment scored 0) was quietly left out of the RC grade. Here a 0 counts like any other grade.

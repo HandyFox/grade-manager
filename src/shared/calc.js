@@ -18,6 +18,11 @@
  *
  *   Letter grade = the highest scale row whose minimum is <= the percentage.
  *
+ *   Class averages: a subject's class average is the average of the students' RC grades.
+ *   The class "All Subjects" is the average of those subject class averages (not the
+ *   average of each student's All Subjects), exactly as on the spreadsheet's Averages sheet.
+ *   These differ when some students have no grades in some subjects.
+ *
  *   Letter-graded subjects (Penmanship, Art): each letter is converted with the
  *   letter chart (A+ = 100, A = 99, A- = 95 …) and the RC Grade is the plain average.
  *
@@ -140,7 +145,8 @@
       for (const st of doc.students) {
         R.periodAll[p][st.id] = mean(counted.map((subj) => R.rc[p][subj.id][st.id]));
       }
-      R.classPeriodAll[p] = mean(active.map((st) => R.periodAll[p][st.id]));
+      // Like the spreadsheet: the class All Subjects is the average of the subjects' class averages.
+      R.classPeriodAll[p] = mean(counted.map((subj) => R.classRc[p][subj.id]));
     }
 
     for (const subj of doc.subjects) {
@@ -158,8 +164,8 @@
       for (let p = 0; p < P; p++) pv.push(R.periodAll[p][st.id]);
       R.allGrades[st.id] = mean(pv);
     }
-    R.classFinalAll = mean(active.map((st) => R.finalAll[st.id]));
-    R.classAllGrades = mean(active.map((st) => R.allGrades[st.id]));
+    R.classFinalAll = mean(counted.map((subj) => R.classFinal[subj.id]));
+    R.classAllGrades = mean(R.classPeriodAll);
     return R;
   }
 
