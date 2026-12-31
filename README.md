@@ -67,14 +67,16 @@ Your spreadsheet isn’t changed.
 
 - **Compare marking periods**: one student and subject, this period's daily grades laid over last period's, day by day or as weekly averages. Options:
   - a running average line
-  - a dashed class-average line
-  - trend and change summaries
+  - a dashed comparison line: the whole class, the student's **own grade level** (for example, a 7th grader against all 7th graders), or any grade
+  - trend and change summaries, including how far above or below that group the student is
 - **Progress over the year**: every subject's RC grade, period by period, with All Subjects highlighted.
-- **Student vs. class**: one subject, with the homework, test and quiz breakdown.
+- **Student vs. class or grade**: one subject, against the class average or the average for the student's grade, with the homework, test and quiz breakdown.
 - **Compare students**: several students in one subject, or All Subjects, across the year.
 - **Report card bar chart**: the chart from the original Graphs sheet.
 - **Homework, tests & quizzes**: shows which category is pulling a grade up or down.
-- **Grade distribution**: how many students have each letter grade.
+- **Grade distribution**: how many students have each letter grade, for the whole class or one grade.
+
+Enter each student's grade level in **Setup › Students** (or paste names and grades from Excel) to turn on the grade-level comparisons. The grade-level averages also appear as choices in the student list, so you can graph "7th grade average" on its own. They're worked out like the class average: each subject's average across those students, then the average of those subjects.
 
 Every graph can be saved as a picture, printed, or saved as a PDF.
 

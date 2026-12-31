@@ -244,3 +244,35 @@ test('class All Subjects averages the subject class averages, like the spreadshe
   assert.equal(R.classFinalAll, 85);
   assert.equal(R.classAllGrades, 85);
 });
+
+test('grade levels and grade-level averages', () => {
+  assert.equal(M.normGrade('7th'), '7');
+  assert.equal(M.normGrade('Grade 8'), '8');
+  assert.equal(M.normGrade('gr. 3'), '3');
+  assert.equal(M.normGrade('k'), 'K');
+  assert.equal(M.normGrade(''), '');
+  assert.equal(M.gradeLabel('7'), '7th grade');
+  assert.equal(M.gradeLabel('1'), '1st grade');
+  assert.equal(M.gradeLabel('12'), '12th grade');
+  assert.equal(M.gradeLabel('K'), 'Kindergarten');
+  const doc = M.createDoc({ students: ['Ann', 'Ben', 'Cal', 'Dee'], subjects: ['Math', 'Reading'] });
+  const [math, reading] = doc.subjects; const [ann, ben, cal, dee] = doc.students;
+  ann.grade = '7'; ben.grade = '7'; cal.grade = '8'; dee.grade = '10';
+  assert.deepEqual(M.gradeLevels(doc), ['7', '8', '10']);
+  M.setGrade(doc, 0, math.id, ann.id, 'hw', 0, 90);
+  M.setGrade(doc, 0, math.id, ben.id, 'hw', 0, 70);
+  M.setGrade(doc, 0, reading.id, ann.id, 'hw', 0, 100);
+  M.setGrade(doc, 0, math.id, cal.id, 'hw', 0, 50);
+  const R = C.computeAll(doc);
+  const seventh = C.groupAverages(doc, R, doc.students.filter((s) => s.grade === '7'));
+  assert.equal(seventh.count, 2);
+  assert.equal(seventh.rc[0][math.id], 80);
+  assert.equal(seventh.rc[0][reading.id], 100);
+  assert.equal(seventh.periodAll[0], 90); // (80 + 100) / 2, the same rule as the class average
+  // the whole class run through groupAverages equals the class averages
+  const all = C.groupAverages(doc, R, doc.students);
+  assert.equal(all.periodAll[0], R.classPeriodAll[0]);
+  assert.equal(all.rc[0][math.id], R.classRc[0][math.id]);
+  // grade survives a save/load
+  assert.equal(M.normalize(JSON.parse(JSON.stringify(doc))).students[0].grade, '7');
+});

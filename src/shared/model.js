@@ -173,7 +173,7 @@
     });
     doc.students = Array.isArray(doc.students) ? doc.students : [];
     doc.subjects = Array.isArray(doc.subjects) ? doc.subjects : [];
-    doc.students.forEach((s) => { if (!s.id) s.id = uid('s'); if (typeof s.name !== 'string') s.name = String(s.name || ''); s.inactive = !!s.inactive; });
+    doc.students.forEach((s) => { if (!s.id) s.id = uid('s'); if (typeof s.name !== 'string') s.name = String(s.name || ''); s.inactive = !!s.inactive; s.grade = normGrade(s.grade); });
     doc.subjects.forEach((s) => {
       if (!s.id) s.id = uid('j');
       if (typeof s.name !== 'string') s.name = String(s.name || '');
@@ -385,8 +385,35 @@
     arr[idx] = text || '';
   }
 
-  function addStudent(doc, name) {
-    const s = { id: uid('s'), name: String(name || '').trim() || `Student ${doc.students.length + 1}`, inactive: false };
+  /** A student's grade level as typed ("7", "8", "K"); "7th", "Grade 7" and "gr. 7" become "7". */
+  function normGrade(g) {
+    const t = String(g === undefined || g === null ? '' : g).trim();
+    const m = /^(?:grade|gr\.?)?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*grade)?$/i.exec(t);
+    if (m) return String(parseInt(m[1], 10));
+    if (/^k(indergarten)?$/i.test(t)) return 'K';
+    return t;
+  }
+
+  /** "7" -> "7th grade", "K" -> "Kindergarten", anything else as typed. */
+  function gradeLabel(g) {
+    if (/^\d+$/.test(g)) {
+      const n = parseInt(g, 10);
+      const sfx = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+      return `${n}${sfx} grade`;
+    }
+    if (g === 'K') return 'Kindergarten';
+    return g;
+  }
+
+  /** The grade levels used by active students, in order (K, 1, 2, …, then any others). */
+  function gradeLevels(doc) {
+    const set = [...new Set(doc.students.filter((s) => !s.inactive && s.grade).map((s) => s.grade))];
+    const rank = (g) => (g === 'K' ? 0 : /^\d+$/.test(g) ? 1 + parseInt(g, 10) : 1000);
+    return set.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }
+
+  function addStudent(doc, name, grade) {
+    const s = { id: uid('s'), name: String(name || '').trim() || `Student ${doc.students.length + 1}`, inactive: false, grade: normGrade(grade) };
     doc.students.push(s);
     return s;
   }
@@ -573,7 +600,8 @@
     const names = ['Abigail Martin', 'Benjamin Hoover', 'Caleb Zimmerman', 'Daniel Weaver', 'Elizabeth Nolt', 'Faith Burkholder',
       'Grace Stauffer', 'Hannah Good', 'Isaac Martin', 'Jacob Horst', 'Katie Sensenig', 'Levi Hurst', 'Mary Ann Leid', 'Nathan Groff'];
     const doc = createDoc({ students: names, school: 'Maple Grove Christian School', teacher: 'Mr. Stauffer' });
-    doc.info.className = 'Grade 5';
+    doc.info.className = 'Grades 7–8';
+    doc.students.forEach((st, i) => { st.grade = i % 2 ? '8' : '7'; });
     doc.periods.forEach((p, i) => {
       const d = new Date(Date.UTC(2026, 7, 31 + i * 7 * 6));
       p.start = d.toISOString().slice(0, 10);
@@ -638,6 +666,7 @@
     getEntry, ensureEntry, getGrade, setGrade, getLabel, setLabel,
     addStudent, removeStudent, addSubject, removeSubject, addPeriod, removeLastPeriod,
     periodHasGrades, studentHasGrades, subjectHasGrades, slotDate, newYearFrom, nextSchoolYear, currentSchoolYear,
+    normGrade, gradeLabel, gradeLevels,
     parseGradeInput, round, sampleDoc, CARD_ROWS, defaultCopyRows, copyRows,
   };
 });

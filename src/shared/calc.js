@@ -169,6 +169,31 @@
     return R;
   }
 
+  /**
+   * Averages for a group of students (e.g. all 7th graders), worked out the same way as the
+   * class averages: each subject's group average is the average of those students' RC grades,
+   * and the group's All Subjects is the average of those subject averages.
+   */
+  function groupAverages(doc, R, students) {
+    const ids = students.map((s) => s.id);
+    const counted = doc.subjects.filter((s) => s.countInAverage !== false);
+    const G = { count: ids.length, rc: [], cat: [], periodAll: [], final: {}, finalAll: null, allGrades: null };
+    doc.periods.forEach((_, p) => {
+      G.rc[p] = {}; G.cat[p] = {};
+      for (const subj of doc.subjects) {
+        G.rc[p][subj.id] = mean(ids.map((id) => R.rc[p][subj.id][id]));
+        const cat = {};
+        for (const c of CATS) cat[c] = mean(ids.map((id) => R.cat[p][subj.id][id][c]));
+        G.cat[p][subj.id] = cat;
+      }
+      G.periodAll[p] = mean(counted.map((subj) => G.rc[p][subj.id]));
+    });
+    for (const subj of doc.subjects) G.final[subj.id] = mean(ids.map((id) => R.final[subj.id][id]));
+    G.finalAll = mean(counted.map((subj) => G.final[subj.id]));
+    G.allGrades = mean(G.periodAll);
+    return G;
+  }
+
   /** Average of each week's entries in a daily homework array. */
   function weeklyAverages(arr, daysPerWeek) {
     const out = [];
@@ -224,5 +249,5 @@
     return `${L} ${Math.round(value + 1e-9)}`;
   }
 
-  return { CATS, copyText, mean, count, weightedRc, rcFrom, letterFor, weightsFor, letterMapOf, toNumber, numbers, entryAverages, computeAll, weeklyAverages, runningAverage, columnAverages, trendSlope, format };
+  return { CATS, copyText, groupAverages, mean, count, weightedRc, rcFrom, letterFor, weightsFor, letterMapOf, toNumber, numbers, entryAverages, computeAll, weeklyAverages, runningAverage, columnAverages, trendSlope, format };
 });

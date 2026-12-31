@@ -45,11 +45,14 @@ export function mount(app, root) {
         if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); const n = tbody.querySelectorAll('input[type=text]')[i + 1]; if (n) n.focus(); else addInput.focus(); }
         if (e.key === 'ArrowUp') { e.preventDefault(); const n = tbody.querySelectorAll('input[type=text]')[i - 1]; if (n) n.focus(); }
       });
+      const grade = h('input', { type: 'text', value: s.grade || '', placeholder: 'Grade', title: 'Grade level (like 7 or 8). Lets you compare a student with their own grade in Graphs.', style: { width: '64px' } });
+      grade.addEventListener('change', () => { s.grade = M.normGrade(grade.value); grade.value = s.grade; changed(); });
       const wd = h('input', { type: 'checkbox', checked: s.inactive });
       wd.addEventListener('change', () => { s.inactive = wd.checked; changed(); rerender(); });
       tbody.appendChild(h('tr', { class: s.inactive ? 'inactive' : '' },
         h('td', { class: 'idx' }, i + 1),
         h('td', null, name),
+        h('td', { class: 'act' }, grade),
         h('td', { class: 'act' }, h('label', { class: 'check small', title: 'Withdrawn students keep their grades but are left out of class averages and hidden from the grade sheet' }, wd, 'Withdrawn')),
         h('td', { class: 'act' },
           h('button', { class: 'icon-btn', title: 'Move up', disabled: i === 0, onclick: () => { move(doc.students, i, -1); changed(); rerender(); } }, icon('up')),
@@ -71,27 +74,36 @@ export function mount(app, root) {
     sortBtn.addEventListener('click', () => popupMenu(sortBtn, [
       { label: 'Sort by first name', action: () => sortStudents(false) },
       { label: 'Sort by last name', action: () => sortStudents(true) },
+      { label: 'Sort by grade, then name', action: () => sortStudents(false, true) },
     ]));
-    return card(`Students (${doc.students.filter((s) => !s.inactive).length})`, 'Names typed here are used everywhere. Press Enter to jump to the next name.',
+    const levels = M.gradeLevels(doc);
+    const counts = levels.map((g) => `${M.gradeLabel(g)}: ${doc.students.filter((x) => !x.inactive && x.grade === g).length}`).join(' · ');
+    return card(`Students (${doc.students.filter((s) => !s.inactive).length})`, `Names typed here are used everywhere. Press Enter to jump to the next name. Enter each student’s grade level (like 7 or 8) to compare students with their own grade in Graphs.${counts ? ` ${counts}.` : ''}`,
       doc.students.length ? h('table', { class: 'list-table' }, tbody) : h('p', { class: 'muted' }, 'No students yet.'),
       h('div', { class: 'row-actions' }, addInput, h('button', { class: 'btn sm', onclick: pasteStudents }, 'Paste a list…'), sortBtn));
   }
 
-  function sortStudents(byLast) {
+  function sortStudents(byLast, byGrade) {
     const key = (s) => { const parts = s.name.trim().split(/\s+/); return (byLast ? `${parts[parts.length - 1]} ${s.name}` : s.name).toLowerCase(); };
-    doc.students.sort((a, b) => key(a).localeCompare(key(b)));
+    const rank = (g) => (!g ? 9999 : g === 'K' ? 0 : /^\d+$/.test(g) ? 1 + parseInt(g, 10) : 1000);
+    doc.students.sort((a, b) => (byGrade ? rank(a.grade) - rank(b.grade) || String(a.grade).localeCompare(String(b.grade)) : 0) || key(a).localeCompare(key(b)));
     changed();
     rerender();
   }
 
   async function pasteStudents() {
-    const ta = h('textarea', { rows: 12, placeholder: 'One name per line. You can copy a column of names from Excel.' });
+    const ta = h('textarea', { rows: 12, placeholder: 'One name per line. You can copy a column of names from Excel —\nor two columns, names and grade levels.' });
     const ok = await modal({ title: 'Add students', body: h('div', null, ta), buttons: [{ label: 'Cancel', value: false }, { label: 'Add', value: true, primary: true }] });
     if (!ok) return;
-    const names = ta.value.split(/\r?\n/).map((s) => s.split('\t')[0].trim()).filter(Boolean);
-    const existing = new Set(doc.students.map((s) => s.name.toLowerCase()));
+    const rows = ta.value.split(/\r?\n/).map((s) => s.split('\t')).map((c) => [c[0].trim(), (c[1] || '').trim()]).filter((r) => r[0]);
+    const existing = new Map(doc.students.map((s) => [s.name.toLowerCase(), s]));
     let added = 0;
-    names.forEach((n) => { if (!existing.has(n.toLowerCase())) { M.addStudent(doc, n); existing.add(n.toLowerCase()); added++; } });
+    rows.forEach(([n, g]) => {
+      const had = existing.get(n.toLowerCase());
+      if (had) { if (g) had.grade = M.normGrade(g); return; }
+      existing.set(n.toLowerCase(), M.addStudent(doc, n, g));
+      added++;
+    });
     changed();
     rerender();
     toast(`Added ${added} student${added === 1 ? '' : 's'}`, 'ok');

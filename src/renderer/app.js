@@ -209,7 +209,7 @@ async function newGradebook() {
   const school = h('input', { type: 'text', placeholder: 'e.g. Maple Grove Christian School' });
   const teacher = h('input', { type: 'text', placeholder: 'e.g. Mrs. Martin' });
   const cls = h('input', { type: 'text', placeholder: 'e.g. Grade 4' });
-  const names = h('textarea', { rows: 8, placeholder: 'One student per line — you can paste a list from Excel.\nYou can also add students later in Setup.' });
+  const names = h('textarea', { rows: 8, placeholder: 'One student per line — you can paste a list from Excel (names, or names and grade levels).\nYou can also add students later in Setup.' });
   const body = h('div', null,
     h('div', { class: 'form-row' }, h('label', { class: 'field' }, h('span', null, 'School year'), year), h('label', { class: 'field' }, h('span', null, 'Class / grade'), cls)),
     h('div', { class: 'form-row' }, h('label', { class: 'field' }, h('span', null, 'School'), school), h('label', { class: 'field' }, h('span', null, 'Teacher'), teacher)),
@@ -219,8 +219,9 @@ async function newGradebook() {
   if (!ok) return;
   const doc = M.createDoc({
     schoolYear: year.value.trim(), school: school.value.trim(), teacher: teacher.value.trim(), className: cls.value.trim(),
-    students: names.value.split(/\r?\n/).map((s) => s.split('\t')[0].trim()).filter(Boolean),
+    students: [],
   });
+  names.value.split(/\r?\n/).map((s) => s.split('\t')).forEach((c) => { if (c[0].trim()) M.addStudent(doc, c[0].trim(), c[1]); });
   const name = `Grade Manager ${doc.info.schoolYear}${doc.info.className ? ` ${doc.info.className}` : ''}`;
   const path = await api.newFile(JSON.stringify(doc), name);
   if (path) await app.openDoc({ doc, path });

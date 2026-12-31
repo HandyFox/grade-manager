@@ -112,6 +112,25 @@ exports.run = (win) => {
         await sleep(450);
         await shot(`09-graph-${i + 1}`);
       }
+      // Compare a student with their own grade level (sample: alternating 7th / 8th graders)
+      await js(`document.querySelectorAll('.preset-btn')[0].click()`);
+      await sleep(400);
+      const labels = () => `(window.Chart.getChart(document.querySelector('.chart-box canvas')).data.datasets.map((d) => d.label).join('|'))`;
+      await expect('compare defaults to own grade (7th)', `${labels()}.includes('7th grade average')`);
+      await expect('grade stat card shown', `[...document.querySelectorAll('.stat .k')].some((k) => k.textContent.startsWith('7th grade average'))`);
+      await shot('09b-compare-grade');
+      await js(`(() => { const sel = [...document.querySelectorAll('.graph-controls select')].find((x) => [...x.options].some((o) => o.value === 'class')); sel.value = '__grade__:8'; sel.dispatchEvent(new Event('change')); return true; })()`);
+      await sleep(300);
+      await expect('compare with all 8th graders', `${labels()}.includes('8th grade average')`);
+      await js(`(() => { const sel = [...document.querySelectorAll('.graph-controls select')].find((x) => [...x.options].some((o) => o.value === 'class')); sel.value = 'grade'; sel.dispatchEvent(new Event('change')); return true; })()`);
+      await js(`document.querySelectorAll('.preset-btn')[2].click()`); await sleep(400);
+      await expect('student vs grade graph', `${labels()}.includes('7th grade average')`);
+      await shot('09c-vs-grade');
+      await js(`document.querySelectorAll('.preset-btn')[1].click()`); await sleep(400);
+      await expect('trend shows grade line', `${labels()}.includes('7th grade average — All Subjects')`);
+      await js(`(() => { const sel = document.querySelector('.graph-controls select'); sel.value = '__grade__:8'; sel.dispatchEvent(new Event('change')); return true; })()`);
+      await sleep(400);
+      await expect('8th grade average as the subject', `document.querySelector('.graph-card h2').textContent.startsWith('8th grade average')`);
       await js(`document.querySelectorAll('.preset-btn')[0].click()`);
       await sleep(300);
       await js(`[...document.querySelectorAll('.view-head .btn')].find((b) => b.textContent.includes('Save picture')).click()`);
@@ -146,6 +165,8 @@ exports.run = (win) => {
       await js(`(() => { const i = document.querySelector('input[data-add-student]'); i.value = 'Zach Newman'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
       await sleep(200);
       await expect('student added', `__gm.doc.students.some((s) => s.name === 'Zach Newman')`);
+      await js(`(() => { const inputs = [...document.querySelectorAll('.list-table input[placeholder=Grade]')]; const i = inputs[inputs.length - 1]; i.value = '8th'; i.dispatchEvent(new Event('change')); return true; })()`);
+      await expect('grade typed as 8th stored as 8', `__gm.doc.students.find((s) => s.name === 'Zach Newman').grade === '8'`);
       await js(`(() => { document.querySelector('.list-table tr input[type=checkbox]').click(); return true; })()`);
       await expect('student withdrawn', `__gm.doc.students[0].inactive === true`);
       await js(`(() => { const sel = [...document.querySelectorAll('.list-table select')].find((x) => x.value === 'lessons'); sel.value = 'daily'; sel.dispatchEvent(new Event('change')); return true; })()`);
